@@ -52,6 +52,15 @@ class Chess
         return Fen::serialize($this->position);
     }
 
+    /**
+     * Zobrist key of the current position. Move counters are not part of it.
+     * Not refreshed by direct writes to $board: use put() and remove().
+     */
+    public function hash(): string
+    {
+        return $this->position->hash();
+    }
+
     public function remove(string $square): bool
     {
         // check for valid square
@@ -195,16 +204,6 @@ class Chess
         return $moves;
     }
 
-    protected function attacked(string $color, int $square): bool
-    {
-        return $this->board->isAttacked($color, $square);
-    }
-
-    protected function kingAttacked(string $color): bool
-    {
-        return $this->position->kingAttacked($color);
-    }
-
     public function inCheck(): bool
     {
         return $this->position->inCheck();
@@ -266,11 +265,6 @@ class Chess
     public function gameOver(): bool
     {
         return $this->inDraw() || $this->inCheckmate();
-    }
-
-    protected static function swapColor(string $color): string
-    {
-        return $color === Piece::WHITE ? Piece::BLACK : Piece::WHITE;
     }
 
     protected function moveToSAN(Move $move): void
