@@ -89,6 +89,17 @@ Checks if the game is over.
 
 Gets the current position in [FEN](https://en.wikipedia.org/wiki/Forsyth%E2%80%93Edwards_Notation) notation.
 
+### `hash(): string`
+
+Gets the [Zobrist](https://www.chessprogramming.org/Zobrist_Hashing) key of the current position.
+It covers board, side to move, castling rights and a capturable en passant square, not the move counters.
+Useful as a key for transposition tables, opening books or repetition detection.
+
+Caveats:
+- Change the board through `put()` and `remove()`. Writing to `$board` directly does not refresh the key.
+- The en passant square counts as capturable when a pawn stands next to it, even if that pawn is pinned.
+  Two positions that differ only by such an illegal capture get different keys, though they are the same for repetition rules.
+
 ### `getHistory(): History`
 
 Gets the [`\Pchess\Chess\Board\History`](history.md) object.

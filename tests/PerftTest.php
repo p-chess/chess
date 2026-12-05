@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace PChess\Chess\Test;
 
+use PChess\Chess\Fen;
+use PChess\Chess\Move;
+use PChess\Chess\MoveGenerator;
+use PChess\Chess\Position;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -13,9 +17,8 @@ final class PerftTest extends TestCase
     #[DataProvider('provider')]
     public static function testPerft(string $fen, int $expectedDepth1, int $expectedDepth2): void
     {
-        $chess = new ChessPublicator($fen);
-        self::assertSame($expectedDepth1, $chess->perft(1));
-        self::assertSame($expectedDepth2, $chess->perft(2));
+        self::assertSame($expectedDepth1, self::perft($fen, 1)['nodes']);
+        self::assertSame($expectedDepth2, self::perft($fen, 2)['nodes']);
     }
 
     /**
@@ -42,8 +45,7 @@ final class PerftTest extends TestCase
     #[DataProvider('fullProvider')]
     public static function testPerftFull(string $fen, int $depth, array $expected): void
     {
-        $chess = new ChessPublicator($fen);
-        self::assertSame($expected, $chess->perft($depth, true));
+        self::assertSame($expected, self::perft($fen, $depth, true));
     }
 
     /**
@@ -74,6 +76,73 @@ final class PerftTest extends TestCase
      */
     private static function counts(int $nodes, int $captures, int $enPassants, int $castles, int $promotions, int $checks, int $checkmates): array
     {
+        return \compact('nodes', 'captures', 'enPassants', 'castles', 'promotions', 'checks', 'checkmates');
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private static function perft(string $fen, int $depth, bool $full = false): array
+    {
+        return self::countNodes(Fen::parse($fen), new MoveGenerator(), $depth, $full);
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private static function countNodes(Position $position, MoveGenerator $generator, int $depth, bool $full): array
+    {
+        $nodes = 0;
+        $captures = 0;
+        $enPassants = 0;
+        $castles = 0;
+        $promotions = 0;
+        $checks = 0;
+        $checkmates = 0;
+
+        $moves = $generator->generate($position, null, false);
+        $color = $position->turn;
+        foreach ($moves as $move) {
+            $position->make($move);
+
+            if (!$position->kingAttacked($color)) {
+                if ($depth - 1 > 0) {
+                    $children = self::countNodes($position, $generator, $depth - 1, $full);
+                    $nodes += $children['nodes'];
+                    $captures += $children['captures'];
+                    $enPassants += $children['enPassants'];
+                    $castles += $children['castles'];
+                    $promotions += $children['promotions'];
+                    $checks += $children['checks'];
+                    $checkmates += $children['checkmates'];
+                } elseif (!$full) {
+                    // node-only fast path: skip leaf statistics (check detection is expensive)
+                    ++$nodes;
+                } else {
+                    ++$nodes;
+                    if (($move->flags & (Move::BITS['CAPTURE'] | Move::BITS['EP_CAPTURE'])) > 0) {
+                        ++$captures;
+                    }
+                    if (($move->flags & Move::BITS['EP_CAPTURE']) > 0) {
+                        ++$enPassants;
+                    }
+                    if (($move->flags & (Move::BITS['KSIDE_CASTLE'] | Move::BITS['QSIDE_CASTLE'])) > 0) {
+                        ++$castles;
+                    }
+                    if (($move->flags & Move::BITS['PROMOTION']) > 0) {
+                        ++$promotions;
+                    }
+                    if ($position->inCheck()) {
+                        ++$checks;
+                        if (\count($generator->generate($position)) === 0) {
+                            ++$checkmates;
+                        }
+                    }
+                }
+            }
+            $position->undo();
+        }
+
         return \compact('nodes', 'captures', 'enPassants', 'castles', 'promotions', 'checks', 'checkmates');
     }
 }
