@@ -24,6 +24,10 @@ The following methods can be used directly:
 * `hasInsufficientMaterial(): bool`: check if material is insufficient to continue the game.
   Same as `Chess::insufficientMaterial()`
 
+Writing to a square (`$board[$square] = $piece`, or `unset($board[$square])`) bumps the public
+`$version` counter. [`Position`](position.md) reads it to notice the board changed under it and to
+rebuild its hash. Treat `$version` as read-only: only the fact that it changed means anything.
+
 The following static methods can be used if you need to deal
 with [SAN](https://en.wikipedia.org/wiki/Algebraic_notation_(chess)):
 

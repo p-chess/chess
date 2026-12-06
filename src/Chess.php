@@ -54,7 +54,6 @@ class Chess
 
     /**
      * Zobrist key of the current position. Move counters are not part of it.
-     * Not refreshed by direct writes to $board: use put() and remove().
      */
     public function hash(): string
     {
@@ -70,7 +69,6 @@ class Chess
 
         $piece = $this->get($square);
         $this->board[Board::SQUARES[$square]] = null;
-        $this->position->invalidateHash();
 
         if ($piece !== null && $piece->isKing()) {
             $this->position->kings[$piece->getColor()] = null;
@@ -97,6 +95,7 @@ class Chess
         }
 
         $sq = Board::SQUARES[$square];
+        $this->position->syncWithBoard();
 
         // don't let the use place more than one king
         if ($piece->isKing() && !($this->position->kings[$piece->getColor()] === null || $this->position->kings[$piece->getColor()] === $sq)) {
@@ -104,7 +103,6 @@ class Chess
         }
 
         $this->board[$sq] = $piece;
-        $this->position->invalidateHash();
         if ($piece->isKing()) {
             $this->position->kings[$piece->getColor()] = $sq;
         }

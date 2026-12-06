@@ -78,6 +78,13 @@ class Board implements \ArrayAccess, \Iterator, \JsonSerializable
 
     private bool $reversed = false;
 
+    /**
+     * Bumped on every write, so Position can tell its cached hash is stale.
+     * Read-only for everyone else: the value has no meaning, a change of it does.
+     * Public, and not behind a getter, because make()/undo() read it per move.
+     */
+    public int $version = 0;
+
     public function offsetExists(mixed $offset): bool
     {
         return isset($this->squares[$offset]);
@@ -90,14 +97,38 @@ class Board implements \ArrayAccess, \Iterator, \JsonSerializable
 
     public function offsetSet(mixed $offset, mixed $value): void
     {
-        if (\in_array($offset, self::SQUARES, true)) {
+        if (\is_int($offset) && self::isSquare($offset)) {
             $this->squares[$offset] = $value;
+            ++$this->version;
         }
     }
 
     public function offsetUnset(mixed $offset): void
     {
         unset($this->squares[$offset]);
+        ++$this->version;
+    }
+
+    /**
+     * Write that does not bump the version: for callers that keep the
+     * derived state (the position hash) in sync themselves.
+     *
+     * @internal
+     */
+    public function place(int $square, ?Piece $piece): void
+    {
+        if (self::isSquare($square)) {
+            $this->squares[$square] = $piece;
+        }
+    }
+
+    /**
+     * The 64 playable squares are exactly the values whose bits all fall
+     * inside 0x77: rank 0-7 in the high nibble, file 0-7 in the low one.
+     */
+    private static function isSquare(int $square): bool
+    {
+        return ($square & ~0x77) === 0;
     }
 
     public function current(): ?Piece
