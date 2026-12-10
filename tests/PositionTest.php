@@ -116,6 +116,18 @@ final class PositionTest extends TestCase
         self::assertCount(\count($expected->moves()), $chess->moves());
     }
 
+    public function testMovesFollowDirectKingRemoval(): void
+    {
+        $chess = new Chess('4r2k/8/8/8/8/8/4R3/4K3 w - - 0 1');
+        $chess->moves();
+
+        $chess->board[Board::SQUARES['e1']] = null;
+
+        $expected = new Chess('4r2k/8/8/8/8/8/4R3/8 w - - 0 1');
+        self::assertSame($expected->hash(), $chess->hash());
+        self::assertCount(\count($expected->moves()), $chess->moves());
+    }
+
     public function testInCheckFollowsDirectKingMove(): void
     {
         $chess = new Chess('4r2k/8/8/8/8/8/8/3K4 w - - 0 1');
