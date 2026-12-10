@@ -12,8 +12,11 @@ final class Position
 {
     private ZobristHasher $hasher;
 
-    /** null when it must be rebuilt (e.g. after the board was edited directly) */
+    /** null when it must be rebuilt (e.g. after the state was edited directly) */
     private ?string $hash = null;
+
+    /** board version the derived state (hash, kings) matches: a mismatch means the board was edited behind our back */
+    private int $hashVersion;
 
     /**
      * State that a Move alone cannot restore, one record per make().
@@ -41,6 +44,7 @@ final class Position
     ) {
         // cloned: the hasher keeps state, so it cannot be shared between positions
         $this->hasher = null === $hasher ? new ZobristHasher() : clone $hasher;
+        $this->hashVersion = $board->version;
     }
 
     /**
@@ -68,30 +72,54 @@ final class Position
     public function useHasher(ZobristHasher $hasher): void
     {
         $this->hasher = clone $hasher;
-        $this->hash = null;
+        $this->invalidateHash();
     }
 
     /**
      * Zobrist hash, kept up to date by make() and undo().
+     * Direct writes to the board are picked up here, not when they happen.
      */
     public function hash(): string
     {
-        return $this->hash ??= $this->hasher->rebuild(
-            $this->board,
-            $this->turn,
-            $this->castling,
-            $this->hashableEpSquare($this->epSquare, $this->turn),
-        );
+        $this->syncWithBoard();
+
+        if (null === $this->hash) {
+            $this->hash = $this->hasher->rebuild(
+                $this->board,
+                $this->turn,
+                $this->castling,
+                $this->hashableEpSquare($this->epSquare, $this->turn),
+            );
+            $this->hashVersion = $this->board->version;
+        }
+
+        return $this->hash;
     }
 
     /**
-     * Call after changing the board or the state directly, not through make()/undo().
+     * Call after changing turn, castling or the en passant square directly,
+     * not through make()/undo(). Board writes are detected on their own.
      */
     public function invalidateHash(): void
     {
+        if ($this->hashVersion !== $this->board->version) {
+            $this->locateKings();
+        }
         $this->hash = null;
+        $this->hashVersion = $this->board->version;
         foreach ($this->undoStack as $i => $record) {
             $this->undoStack[$i][6] = null;
+        }
+    }
+
+    /**
+     * Picks up direct writes to the board: refreshes king squares and drops stale hashes.
+     * Cheap when the board was not touched.
+     */
+    public function syncWithBoard(): void
+    {
+        if ($this->hashVersion !== $this->board->version) {
+            $this->invalidateHash();
         }
     }
 
@@ -102,6 +130,7 @@ final class Position
 
     public function kingAttacked(string $color): bool
     {
+        $this->syncWithBoard();
         $king = $this->kings[$color];
 
         return null !== $king && $this->board->isAttacked(self::swapColor($color), $king);
@@ -120,18 +149,18 @@ final class Position
         $this->undoStack[] = [$move, $this->kings, $previousCastling, $this->epSquare, $this->halfMoves, $this->moveNumber, $previousHash];
         $hashablePreviousEpSquare = $this->hashableEpSquare($this->epSquare, $us);
 
-        $board[$move->toSquare] = $board[$move->fromSquare];
-        $board[$move->fromSquare] = null;
+        $board->place($move->toSquare, $board[$move->fromSquare]);
+        $board->place($move->fromSquare, null);
 
         // if flags:EP_CAPTURE (en passant), remove the captured pawn
         if (($move->flags & Move::BITS['EP_CAPTURE']) > 0) {
-            $board[$move->toSquare + ($us === Piece::BLACK ? -16 : 16)] = null;
+            $board->place($move->toSquare + ($us === Piece::BLACK ? -16 : 16), null);
         }
 
         // if pawn promotion, replace with new piece
         if (($move->flags & Move::BITS['PROMOTION']) > 0) {
             \assert(null !== $move->promotion);
-            $board[$move->toSquare] = new Piece($move->promotion, $us);
+            $board->place($move->toSquare, new Piece($move->promotion, $us));
         }
 
         // if big pawn move, update the en passant square
@@ -154,11 +183,11 @@ final class Position
 
             // if we castled, move the rook next to the king
             if (($move->flags & Move::BITS['KSIDE_CASTLE']) > 0) {
-                $board[$move->toSquare - 1] = $board[$move->toSquare + 1];
-                $board[$move->toSquare + 1] = null;
+                $board->place($move->toSquare - 1, $board[$move->toSquare + 1]);
+                $board->place($move->toSquare + 1, null);
             } elseif (($move->flags & Move::BITS['QSIDE_CASTLE']) > 0) {
-                $board[$move->toSquare + 1] = $board[$move->toSquare - 2];
-                $board[$move->toSquare - 2] = null;
+                $board->place($move->toSquare + 1, $board[$move->toSquare - 2]);
+                $board->place($move->toSquare - 2, null);
             }
 
             $this->castling[$us] = 0;
@@ -223,9 +252,19 @@ final class Position
             return null;
         }
 
+        // the board moved under us since make(): every saved hash and king square is stale
+        $edited = $this->hashVersion !== $this->board->version;
+        if ($edited) {
+            $this->invalidateHash();
+            $record[6] = null;
+        }
+
         [$move, $this->kings, $this->castling, $this->epSquare, $this->halfMoves, $this->moveNumber, $previousHash] = $record;
         $this->turn = $move->turn;
         $this->unplay($move);
+        if ($edited) {
+            $this->locateKings();
+        }
         $this->hash = null === $previousHash ? null : $this->hasher->restore($previousHash);
 
         return $move;
@@ -246,7 +285,7 @@ final class Position
         $this->halfMoves = $before->halfMoves;
         $this->moveNumber = $before->moveNumber;
         $this->unplay($move);
-        $this->hash = null;
+        $this->invalidateHash();
     }
 
     /**
@@ -259,22 +298,44 @@ final class Position
         $them = self::swapColor($us);
 
         // a new piece also undoes any promotion
-        $board[$move->fromSquare] = null === $board[$move->toSquare] ? null : new Piece($move->piece->getType(), $move->piece->getColor());
-        $board[$move->toSquare] = null;
+        $board->place($move->fromSquare, null === $board[$move->toSquare] ? null : new Piece($move->piece->getType(), $move->piece->getColor()));
+        $board->place($move->toSquare, null);
 
         if (($move->flags & Move::BITS['CAPTURE']) > 0) {
             \assert(null !== $move->captured);
-            $board[$move->toSquare] = new Piece($move->captured, $them);
+            $board->place($move->toSquare, new Piece($move->captured, $them));
         } elseif (($move->flags & Move::BITS['EP_CAPTURE']) > 0) {
-            $board[$move->toSquare + ($us === Piece::BLACK ? -16 : 16)] = new Piece(Piece::PAWN, $them);
+            $board->place($move->toSquare + ($us === Piece::BLACK ? -16 : 16), new Piece(Piece::PAWN, $them));
         }
 
         if (($move->flags & Move::BITS['KSIDE_CASTLE']) > 0) {
-            $board[$move->toSquare + 1] = $board[$move->toSquare - 1];
-            $board[$move->toSquare - 1] = null;
+            $board->place($move->toSquare + 1, $board[$move->toSquare - 1]);
+            $board->place($move->toSquare - 1, null);
         } elseif (($move->flags & Move::BITS['QSIDE_CASTLE']) > 0) {
-            $board[$move->toSquare - 2] = $board[$move->toSquare + 1];
-            $board[$move->toSquare + 1] = null;
+            $board->place($move->toSquare - 2, $board[$move->toSquare + 1]);
+            $board->place($move->toSquare + 1, null);
+        }
+    }
+
+    /**
+     * Points each king entry at a king of that color on the board, or null if there is none.
+     * A square that still holds the right king is kept.
+     */
+    private function locateKings(): void
+    {
+        foreach ($this->kings as $color => $square) {
+            $piece = null === $square ? null : $this->board[$square];
+            if (null !== $piece && $piece->isKing() && $piece->getColor() === $color) {
+                continue;
+            }
+            $this->kings[$color] = null;
+            foreach (Board::SQUARES as $candidate) {
+                $piece = $this->board[$candidate];
+                if (null !== $piece && $piece->isKing() && $piece->getColor() === $color) {
+                    $this->kings[$color] = $candidate;
+                    break;
+                }
+            }
         }
     }
 
