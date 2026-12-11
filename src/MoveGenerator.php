@@ -133,6 +133,7 @@ final class MoveGenerator
                 $castlingTo = $king + 2;
 
                 if (
+                    self::isOwnRook($board[Board::ROOKS[$us][1]['square']], $us) &&
                     $board[$king + 1] === null &&
                     $board[$castlingTo] === null &&
                     !$board->isAttacked($them, $king) &&
@@ -148,6 +149,7 @@ final class MoveGenerator
                 $castlingTo = $king - 2;
 
                 if (
+                    self::isOwnRook($board[Board::ROOKS[$us][0]['square']], $us) &&
                     $board[$king - 1] === null &&
                     $board[$king - 2] === null && // $castlingTo
                     $board[$king - 3] === null && // col "b", next to rook
@@ -161,6 +163,14 @@ final class MoveGenerator
         }
 
         return $moves;
+    }
+
+    /**
+     * A castling right alone is not enough: the right can be stale after remove() or a direct board write.
+     */
+    private static function isOwnRook(?Piece $piece, string $us): bool
+    {
+        return $piece !== null && $piece->getType() === Piece::ROOK && $piece->getColor() === $us;
     }
 
     /**
