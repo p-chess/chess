@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace PChess\Chess\Test;
 
 use PChess\Chess\Board;
+use PChess\Chess\Chess;
 use PChess\Chess\Fen;
+use PChess\Chess\Move;
 use PChess\Chess\MoveGenerator;
 use PChess\Chess\Piece;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -61,5 +63,59 @@ final class MoveGeneratorTest extends TestCase
 
         // same position: served from cache, same Move instances
         self::assertSame($moves, $generator->generate($position));
+    }
+
+    /**
+     * @param list<string> $expected castling destinations, as algebraic squares
+     */
+    #[DataProvider('castlingRookProvider')]
+    public function testCastlingNeedsOurRookOnTheCornerSquare(string $fen, array $expected): void
+    {
+        $position = Fen::parse($fen);
+
+        $castling = [];
+        foreach ((new MoveGenerator())->generate($position) as $move) {
+            if (($move->flags & (Move::BITS['KSIDE_CASTLE'] | Move::BITS['QSIDE_CASTLE'])) > 0) {
+                $castling[] = $move->to;
+            }
+        }
+
+        self::assertSame($expected, $castling);
+    }
+
+    /**
+     * @return array<string, array{string, list<string>}>
+     */
+    public static function castlingRookProvider(): array
+    {
+        return [
+            // control: rights match the board
+            'rook on h1' => ['4k3/8/8/8/8/8/8/4K2R w K - 0 1', ['g1']],
+            'rook on a1' => ['4k3/8/8/8/8/8/8/R3K3 w Q - 0 1', ['c1']],
+            'rook on h8' => ['4k2r/8/8/8/8/8/8/4K3 b k - 0 1', ['g8']],
+            'rook on a8' => ['r3k3/8/8/8/8/8/8/4K3 b q - 0 1', ['c8']],
+
+            // stale rights: corner is empty
+            'h1 empty' => ['4k3/8/8/8/8/8/8/4K3 w K - 0 1', []],
+            'a1 empty' => ['4k3/8/8/8/8/8/8/4K3 w Q - 0 1', []],
+            'h8 empty' => ['4k3/8/8/8/8/8/8/4K3 b k - 0 1', []],
+            'a8 empty' => ['4k3/8/8/8/8/8/8/4K3 b q - 0 1', []],
+
+            // corner holds something other than our rook, not attacking the path
+            'own knight on h1' => ['4k3/8/8/8/8/8/8/4K2N w K - 0 1', []],
+            'own bishop on a1' => ['4k3/8/8/8/8/8/8/B3K3 w Q - 0 1', []],
+            'enemy knight on h1' => ['4k3/8/8/8/8/8/8/4K2n w K - 0 1', []],
+            'enemy knight on a8' => ['N3k3/8/8/8/8/8/8/4K3 b q - 0 1', []],
+        ];
+    }
+
+    public function testCastlingAfterRemovingTheRook(): void
+    {
+        $chess = new Chess('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1');
+        $chess->remove('h1');
+
+        self::assertNull($chess->move('O-O'));
+        self::assertNotNull($chess->move('O-O-O'));
+        self::assertSame('r3k2r/8/8/8/8/8/8/2KR4 b kq - 1 1', $chess->fen());
     }
 }
