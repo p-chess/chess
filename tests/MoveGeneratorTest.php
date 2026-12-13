@@ -65,6 +65,26 @@ final class MoveGeneratorTest extends TestCase
         self::assertSame($moves, $generator->generate($position));
     }
 
+    public function testPseudoLegalCacheSeparatesIllegalEpSquare(): void
+    {
+        // exd3 is illegal (e4 pinned by Ra4), so both positions hash the same
+        $withEp = '8/8/8/8/R2Pp2k/8/8/4K3 b - d3 0 1';
+        $withoutEp = '8/8/8/8/R2Pp2k/8/8/4K3 b - - 0 1';
+        self::assertSame(Fen::parse($withEp)->hash(), Fen::parse($withoutEp)->hash());
+
+        // both call orders: the first call fills the cache the second one reads
+        foreach ([true, false] as $epFirst) {
+            $generator = new MoveGenerator();
+            if ($epFirst) {
+                self::assertCount(2, $generator->generate(Fen::parse($withEp), Board::SQUARES['e4'], false), 'e3 and exd3');
+                self::assertCount(1, $generator->generate(Fen::parse($withoutEp), Board::SQUARES['e4'], false), 'e3 only');
+            } else {
+                self::assertCount(1, $generator->generate(Fen::parse($withoutEp), Board::SQUARES['e4'], false), 'e3 only');
+                self::assertCount(2, $generator->generate(Fen::parse($withEp), Board::SQUARES['e4'], false), 'e3 and exd3');
+            }
+        }
+    }
+
     /**
      * @param list<string> $expected castling destinations, as algebraic squares
      */

@@ -154,6 +154,16 @@ final class PositionTest extends TestCase
         self::assertCount(\count($expected->moves()), $chess->moves());
     }
 
+    public function testHashLeavesPieceOnOccupiedEpTarget(): void
+    {
+        $chess = new Chess('4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1');
+        $chess->put(new Piece(Piece::KNIGHT, Piece::WHITE), 'd6');
+        $hash = $chess->hash();
+
+        self::assertNotNull($chess->get('d6'));
+        self::assertSame(Fen::parse('4k3/8/3N4/3pP3/8/8/8/4K3 w - - 0 1')->hash(), $hash);
+    }
+
     public function testPutAcceptsKingAfterDirectKingRemoval(): void
     {
         $chess = new Chess();

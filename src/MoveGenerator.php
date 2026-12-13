@@ -23,7 +23,9 @@ final class MoveGenerator
      */
     public function generate(Position $position, ?int $square = null, bool $legal = true): array
     {
-        $cacheKey = $position->hash().'|'.($square === null ? 'all' : (string) $square).'|'.($legal ? '1' : '0');
+        // the hash drops an ep square with no legal capture, but pseudo-legal moves still include that capture
+        $cacheKey = $position->hash().'|'.($square === null ? 'all' : (string) $square).'|'
+            .($legal ? '1' : '0|'.($position->epSquare ?? '-'));
         if (isset($this->cache[$cacheKey])) {
             return $this->cache[$cacheKey];
         }
