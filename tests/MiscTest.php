@@ -87,4 +87,34 @@ final class MiscTest extends TestCase
         $rebuilt = (new Chess($epChess->fen()))->hash();
         self::assertSame($rebuilt, $epChess->hash(), 'hash drift after undo of en passant');
     }
+
+    public function testHashIgnoresEpSquareWhenCaptureLeavesKingInCheck(): void
+    {
+        $chess = new Chess('8/8/8/8/R3p2k/8/3P4/4K3 w - - 0 1');
+        $chess->move('d4'); // exd3 is illegal: e4 is pinned by Ra4
+        $withoutEp = new Chess('8/8/8/8/R2Pp2k/8/8/4K3 b - - 0 1');
+
+        self::assertSame($withoutEp->hash(), $chess->hash());
+        self::assertSame((new Chess($chess->fen()))->hash(), $chess->hash(), 'incremental and rebuilt hash must match');
+    }
+
+    public function testHashKeepsEpSquareWhenCaptureIsLegal(): void
+    {
+        $chess = new Chess('8/8/8/8/4p2k/8/3P4/R3K3 w - - 0 1');
+        $chess->move('d4');
+        $withoutEp = new Chess('8/8/8/8/3Pp2k/8/8/R3K3 b - - 0 1');
+
+        self::assertNotSame($withoutEp->hash(), $chess->hash());
+        self::assertSame((new Chess($chess->fen()))->hash(), $chess->hash(), 'incremental and rebuilt hash must match');
+    }
+
+    public function testThreefoldRepetitionIgnoresIllegalEpCapture(): void
+    {
+        $chess = new Chess('8/8/8/8/R3p2k/8/3P4/4K3 w - - 0 1');
+        foreach (['d4', 'Kh5', 'Ke2', 'Kh4', 'Ke1', 'Kh5', 'Ke2', 'Kh4', 'Ke1'] as $move) {
+            self::assertNotNull($chess->move($move), $move);
+        }
+
+        self::assertTrue($chess->inThreefoldRepetition());
+    }
 }

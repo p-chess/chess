@@ -340,12 +340,13 @@ final class Position
     }
 
     /**
-     * Returns the EP square only when a pawn of the given turn can actually
+     * Returns the EP square only when a pawn of the given turn can legally
      * capture en passant, so that identical positions always hash the same.
      */
     private function hashableEpSquare(?int $epSquare, string $turn): ?int
     {
-        if ($epSquare === null) {
+        // an occupied target allows no en passant capture; the probe below also needs it empty
+        if ($epSquare === null || $this->board[$epSquare] !== null) {
             return null;
         }
 
@@ -353,13 +354,42 @@ final class Position
             $from = $epSquare - Piece::PAWN_OFFSETS[$turn][$j];
             if (($from & 0x88) === 0) {
                 $piece = $this->board[$from];
-                if ($piece !== null && $piece->getType() === Piece::PAWN && $piece->getColor() === $turn) {
+                if ($piece !== null && $piece->getType() === Piece::PAWN && $piece->getColor() === $turn
+                    && $this->epCaptureIsLegal($from, $epSquare, $turn)) {
                     return $epSquare;
                 }
             }
         }
 
         return null;
+    }
+
+    /**
+     * Plays the en passant capture on the board, checks our king, and puts the pieces back.
+     * Uses place(), so the board version, and with it the hash, is left alone.
+     * The target square must be empty.
+     */
+    private function epCaptureIsLegal(int $from, int $epSquare, string $turn): bool
+    {
+        $king = $this->kings[$turn];
+        if (null === $king) {
+            return true;
+        }
+
+        $board = $this->board;
+        $capturedSquare = $epSquare + ($turn === Piece::BLACK ? -16 : 16);
+        $pawn = $board[$from];
+        $captured = $board[$capturedSquare];
+
+        $board->place($epSquare, $pawn);
+        $board->place($from, null);
+        $board->place($capturedSquare, null);
+        $legal = !$board->isAttacked(self::swapColor($turn), $king);
+        $board->place($capturedSquare, $captured);
+        $board->place($from, $pawn);
+        $board->place($epSquare, null);
+
+        return $legal;
     }
 
     private static function swapColor(string $color): string

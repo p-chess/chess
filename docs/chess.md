@@ -92,12 +92,8 @@ Gets the current position in [FEN](https://en.wikipedia.org/wiki/Forsyth%E2%80%9
 ### `hash(): string`
 
 Gets the [Zobrist](https://www.chessprogramming.org/Zobrist_Hashing) key of the current position.
-It covers board, side to move, castling rights and a capturable en passant square, not the move counters.
+It covers board, side to move, castling rights and the en passant square when a legal en passant capture exists, not the move counters.
 Useful as a key for transposition tables, opening books or repetition detection.
-
-Caveat:
-- The en passant square counts as capturable when a pawn stands next to it, even if that pawn is pinned.
-  Two positions that differ only by such an illegal capture get different keys, though they are the same for repetition rules.
 
 ### `getHistory(): History`
 
