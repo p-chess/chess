@@ -5,16 +5,13 @@ declare(strict_types=1);
 namespace PChess\Chess\Test;
 
 use PChess\Chess\Chess;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class GameTest extends TestCase
 {
-    /**
-     * TODO re-check this test.
-     * This test has a failure percentage around 10%, sometime the move is not good (null move),
-     * some other times (more often) the game is not ended after the loop.
-     */
-    public function testRandomMove(): void
+    #[Test]
+    public function randomMove(): void
     {
         $chess = new Chess();
 
@@ -31,20 +28,26 @@ final class GameTest extends TestCase
             }
             $rnd = $movesNumber > 1 ? \random_int(0, $movesNumber - 1) : 0;
             $moveRandom = $moves[$rnd];
-            $move = $chess->move(['from' => $moveRandom->from, 'to' => $moveRandom->to]);
+            $move = $chess->move([
+                'from' => $moveRandom->from,
+                'to' => $moveRandom->to,
+                'promotion' => $moveRandom->promotion,
+            ]);
             self::assertNotNull($move, 'Invalid move. Moves left '.$movesNumber);
         }
 
         self::assertTrue($chess->gameOver() || $i > 50, 'Game prematurely ended at move '.$i);
     }
 
-    public function testInvalidMove(): void
+    #[Test]
+    public function invalidMove(): void
     {
         $chess = new Chess();
         self::assertNull($chess->move('yxz'));
     }
 
-    public function testGetHistory(): void
+    #[Test]
+    public function getHistory(): void
     {
         $chess = new Chess();
         $chess->move('e4');

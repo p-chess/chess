@@ -16,11 +16,13 @@ use PChess\Chess\Piece;
 use PChess\Chess\Position;
 use PHPUnit\Framework\Attributes\RequiresMethod;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class ConstructorTest extends TestCase
 {
-    public function testDefaultPosition(): void
+    #[Test]
+    public function defaultPosition(): void
     {
         $a = new Chess();
         $b = new Chess();
@@ -28,13 +30,15 @@ final class ConstructorTest extends TestCase
         self::assertEquals($output->render($a), $output->render($b));
     }
 
-    public function testInvalidFen(): void
+    #[Test]
+    public function invalidFen(): void
     {
         $this->expectException(\InvalidArgumentException::class);
         new Chess('an invalid fen string');
     }
 
-    public function testBuildWithHistory(): void
+    #[Test]
+    public function buildWithHistory(): void
     {
         $move = new Move('w', 0, new Piece('p', 'w'), 100, 68);
         $history = new History();
@@ -44,7 +48,8 @@ final class ConstructorTest extends TestCase
         self::assertCount(1, $chess->getHistory()->getEntries());
     }
 
-    public function testUndoWithHistoryKeepsLiveBoard(): void
+    #[Test]
+    public function undoWithHistoryKeepsLiveBoard(): void
     {
         $move = new Move('w', 0, new Piece('p', 'w'), 100, 68);
         $history = new History();
@@ -55,14 +60,16 @@ final class ConstructorTest extends TestCase
         self::assertSame($chess->board, $chess->getHistory()->get(0)->before->board);
     }
 
-    public function testUnicodeOutput(): void
+    #[Test]
+    public function unicodeOutput(): void
     {
         $chess = new Chess();
         $output = new Output\UnicodeOutput();
         self::assertStringContainsString('♙ ', $output->render($chess));
     }
 
-    public function testReversedOutput(): void
+    #[Test]
+    public function reversedOutput(): void
     {
         $chess = new Chess();
         $output = new Output\AsciiOutput();
@@ -73,16 +80,18 @@ final class ConstructorTest extends TestCase
  1', $output->render($chess));
     }
 
+    #[Test]
     #[RequiresMethod(ImagineInterface::class, 'create')]
-    public function testImagineOutputWithWrongSize(): void
+    public function imagineOutputWithWrongSize(): void
     {
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Size must be multiple of 8, 47 given.');
         new Output\ImagineOutput(self::getImagine(), 'fakedir', 47);
     }
 
+    #[Test]
     #[RequiresPhpExtension('gd')]
-    public function testImagineOutput(): void
+    public function imagineOutput(): void
     {
         $dir = __DIR__.'/../resources/';
         if (!\is_dir($dir)) {
@@ -95,14 +104,16 @@ final class ConstructorTest extends TestCase
         self::assertNotEmpty($output->render($chess));
     }
 
-    public function testHtmlOutput(): void
+    #[Test]
+    public function htmlOutput(): void
     {
         $chess = new Chess();
         $output = new HtmlOutputStub();
         self::assertNotEmpty($output->render($chess));
     }
 
-    public function testSvgOutput(): void
+    #[Test]
+    public function svgOutput(): void
     {
         $chess = new Chess();
         $output = new Output\SvgOutput();

@@ -9,11 +9,13 @@ use PChess\Chess\Chess;
 use PChess\Chess\Move;
 use PChess\Chess\Piece;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 class MoveTest extends TestCase
 {
-    public function testBuildMove(): void
+    #[Test]
+    public function buildMove(): void
     {
         $chess = new Chess(Board::EMPTY);
         $chess->put(new Piece(Piece::PAWN, Piece::WHITE), 'a2');
@@ -37,21 +39,24 @@ class MoveTest extends TestCase
         self::assertSame($move->flags, Move::BITS['NORMAL']);
     }
 
-    public function testBuildMoveWithInvalidFrom(): void
+    #[Test]
+    public function buildMoveWithInvalidFrom(): void
     {
         $this->expectException(\InvalidArgumentException::class);
         $chess = new Chess();
         Move::buildMove('w', $chess->board, 999, 2, 0);
     }
 
-    public function testPutOnInvalidSquare(): void
+    #[Test]
+    public function putOnInvalidSquare(): void
     {
         $chess = new Chess();
         $result = $chess->put(new Piece(Piece::PAWN, Piece::WHITE), 'a9');
         self::assertFalse($result);
     }
 
-    public function testMakeMoveAndCheckHistory(): void
+    #[Test]
+    public function makeMoveAndCheckHistory(): void
     {
         $chess = new Chess(Board::EMPTY);
         $chess->put(new Piece(Piece::PAWN, Piece::WHITE), 'a2');
@@ -88,8 +93,9 @@ class MoveTest extends TestCase
      * @param array<int, array{from: string, to: string, promotion?: string}> $moves
      * @param array<int, string>                                              $fensAfter
      */
+    #[Test]
     #[DataProvider('undoProvider')]
-    public function testUndoMove(string $fenStart, array $moves, array $fensAfter, int $lastFlags): void
+    public function undoMove(string $fenStart, array $moves, array $fensAfter, int $lastFlags): void
     {
         $chess = new Chess($fenStart);
         $fens = [$fenStart];
@@ -156,13 +162,15 @@ class MoveTest extends TestCase
         ];
     }
 
-    public function testUndoMoveWithEmptyHistory(): void
+    #[Test]
+    public function undoMoveWithEmptyHistory(): void
     {
         $chess = new Chess();
         self::assertNull($chess->undo());
     }
 
-    public function testUndoDoesNotAliasRetainedEntry(): void
+    #[Test]
+    public function undoDoesNotAliasRetainedEntry(): void
     {
         $chess = new Chess();
         $chess->move('e4');
@@ -174,7 +182,8 @@ class MoveTest extends TestCase
         self::assertSame(1, $entry->before->moveNumber);
     }
 
-    public function testUndoAfterHistoryEditedFromOutside(): void
+    #[Test]
+    public function undoAfterHistoryEditedFromOutside(): void
     {
         $chess = new Chess();
         $chess->move('e4');
@@ -189,7 +198,8 @@ class MoveTest extends TestCase
         self::assertNull($chess->undo());
     }
 
-    public function testLegalityProbesSkipHistory(): void
+    #[Test]
+    public function legalityProbesSkipHistory(): void
     {
         $chess = new Chess();
         $chess->moves();
@@ -198,7 +208,8 @@ class MoveTest extends TestCase
         self::assertCount(1, $chess->getHistory()->getEntries());
     }
 
-    public function testUndoReturnsSan(): void
+    #[Test]
+    public function undoReturnsSan(): void
     {
         $chess = new Chess();
         $chess->move(['from' => 'e2', 'to' => 'e4']);
@@ -211,8 +222,9 @@ class MoveTest extends TestCase
     /**
      * @param array{from: string, to: string, promotion?: string} $array
      */
+    #[Test]
     #[DataProvider('sanProvider')]
-    public function testMoveToSAN(string $fen, array $array, string $expectedSan): void
+    public function moveToSAN(string $fen, array $array, string $expectedSan): void
     {
         $chess = new Chess($fen);
         $move = $chess->move($array);
@@ -263,7 +275,8 @@ class MoveTest extends TestCase
         ];
     }
 
-    public function testMovesHaveSAN(): void
+    #[Test]
+    public function movesHaveSAN(): void
     {
         $chess = new Chess('8/ppp2P2/pkp5/ppp5/5PPP/5PKP/5PPP/8 w - - 0 1');
         $sans = \array_map(static fn (Move $move): ?string => $move->san, $chess->moves());
@@ -276,7 +289,8 @@ class MoveTest extends TestCase
         self::assertContains('h5', $sans);
     }
 
-    public function testSANMove(): void
+    #[Test]
+    public function sanMove(): void
     {
         // Ruy Lopez (C70)
         $chess = new Chess();
@@ -291,7 +305,8 @@ class MoveTest extends TestCase
         self::assertSame($chess->fen(), 'r1bqk1nr/1ppp1ppp/p1n5/2b1p3/B3P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 5');
     }
 
-    public function testArrayMove(): void
+    #[Test]
+    public function arrayMove(): void
     {
         // Ruy Lopez (C70)
         $chess = new Chess();
@@ -306,8 +321,9 @@ class MoveTest extends TestCase
         self::assertSame($chess->fen(), 'r1bqk1nr/1ppp1ppp/p1n5/2b1p3/B3P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 5');
     }
 
+    #[Test]
     #[DataProvider('gameProvider')]
-    public static function testSANMoveFromRealGame(string $match, string $finalFen): void
+    public static function sanMoveFromRealGame(string $match, string $finalFen): void
     {
         $chess = new Chess();
         $moves = \explode(' ', $match);
@@ -344,27 +360,31 @@ class MoveTest extends TestCase
         ];
     }
 
-    public function testGetInvalidSquare(): void
+    #[Test]
+    public function getInvalidSquare(): void
     {
         $chess = new Chess();
         self::assertNull($chess->get('b11'));
     }
 
-    public function testInvalidConstruct(): void
+    #[Test]
+    public function invalidConstruct(): void
     {
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Invalid board code: 24');
         new Move('b', 0, new Piece('p', 'b'), 24, 1);
     }
 
-    public function testGenerateMovesForSquare(): void
+    #[Test]
+    public function generateMovesForSquare(): void
     {
         $chess = new Chess();
         $moves = $chess->moves(Board::SQUARES['a2']);
         self::assertCount(2, $moves);
     }
 
-    public function testRemoveInvalidSquare(): void
+    #[Test]
+    public function removeInvalidSquare(): void
     {
         $chess = new Chess();
         self::assertFalse($chess->remove('invalid'));

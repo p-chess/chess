@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace PChess\Chess\Test;
 
 use PChess\Chess\Chess;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class HtmlOutputTest extends TestCase
 {
-    public function testSafeLinksAreRenderedAsAnchors(): void
+    #[Test]
+    public function safeLinksAreRenderedAsAnchors(): void
     {
         $rendered = (new HtmlOutputStub())->render(new Chess());
 
@@ -18,7 +20,8 @@ final class HtmlOutputTest extends TestCase
         self::assertStringNotContainsString('<button', $rendered);
     }
 
-    public function testUnsafeLinksAreRenderedAsSubmitButtons(): void
+    #[Test]
+    public function unsafeLinksAreRenderedAsSubmitButtons(): void
     {
         $rendered = (new UnsafeHtmlOutputStub())->render(new Chess());
 
@@ -32,7 +35,8 @@ final class HtmlOutputTest extends TestCase
         self::assertStringContainsString('<td class="current"><a class="wp" href="/cancel"></a></td>', $rendered);
     }
 
-    public function testHiddenFieldsAreAddedToTheFormAndEscaped(): void
+    #[Test]
+    public function hiddenFieldsAreAddedToTheFormAndEscaped(): void
     {
         $rendered = (new UnsafeHtmlOutputStub())->render(new Chess());
 

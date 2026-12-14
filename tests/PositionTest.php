@@ -12,11 +12,13 @@ use PChess\Chess\MoveGenerator;
 use PChess\Chess\Piece;
 use PChess\Chess\Position;
 use PChess\Chess\ZobristHasher;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class PositionTest extends TestCase
 {
-    public function testSharedHasherViaConstructor(): void
+    #[Test]
+    public function sharedHasherViaConstructor(): void
     {
         $hasher = new ZobristHasher();
         $a = self::withHasher(Fen::parse(Board::DEFAULT_POSITION), $hasher);
@@ -25,7 +27,8 @@ final class PositionTest extends TestCase
         self::assertSameHashAfterE4($a, $b);
     }
 
-    public function testSharedHasherViaUseHasher(): void
+    #[Test]
+    public function sharedHasherViaUseHasher(): void
     {
         $hasher = new ZobristHasher();
         $a = Fen::parse(Board::DEFAULT_POSITION);
@@ -36,7 +39,8 @@ final class PositionTest extends TestCase
         self::assertSameHashAfterE4($a, $b);
     }
 
-    public function testHashFollowsDirectBoardWrites(): void
+    #[Test]
+    public function hashFollowsDirectBoardWrites(): void
     {
         $chess = new Chess();
         $chess->moves(); // fills the move cache, keyed by hash
@@ -50,7 +54,8 @@ final class PositionTest extends TestCase
         self::assertCount(\count($expected->moves()), $chess->moves());
     }
 
-    public function testHashFollowsDirectBoardUnset(): void
+    #[Test]
+    public function hashFollowsDirectBoardUnset(): void
     {
         $chess = new Chess();
         $chess->moves();
@@ -62,7 +67,8 @@ final class PositionTest extends TestCase
         self::assertCount(\count($expected->moves()), $chess->moves());
     }
 
-    public function testUndoRebuildsHashAfterDirectBoardWrite(): void
+    #[Test]
+    public function undoRebuildsHashAfterDirectBoardWrite(): void
     {
         $chess = new Chess();
         $chess->move('e4');
@@ -76,7 +82,8 @@ final class PositionTest extends TestCase
         self::assertCount(\count($expected->moves()), $chess->moves());
     }
 
-    public function testUndoRebuildsHashOfOlderRecordsAfterDirectBoardWrite(): void
+    #[Test]
+    public function undoRebuildsHashOfOlderRecordsAfterDirectBoardWrite(): void
     {
         $chess = new Chess();
         $chess->move('e4');
@@ -91,7 +98,8 @@ final class PositionTest extends TestCase
         self::assertCount(\count($expected->moves()), $chess->moves());
     }
 
-    public function testMakeKeepsTheHashIncrementalAfterItsOwnBoardWrites(): void
+    #[Test]
+    public function makeKeepsTheHashIncrementalAfterItsOwnBoardWrites(): void
     {
         $position = Fen::parse(Board::DEFAULT_POSITION);
         $position->make(self::e4($position));
@@ -102,7 +110,8 @@ final class PositionTest extends TestCase
         );
     }
 
-    public function testKingSquareFollowsDirectBoardWrites(): void
+    #[Test]
+    public function kingSquareFollowsDirectBoardWrites(): void
     {
         $chess = new Chess('4r2k/8/8/8/8/8/4R3/4K3 w - - 0 1');
         $chess->moves();
@@ -116,7 +125,8 @@ final class PositionTest extends TestCase
         self::assertCount(\count($expected->moves()), $chess->moves());
     }
 
-    public function testMovesFollowDirectKingRemoval(): void
+    #[Test]
+    public function movesFollowDirectKingRemoval(): void
     {
         $chess = new Chess('4r2k/8/8/8/8/8/4R3/4K3 w - - 0 1');
         $chess->moves();
@@ -128,7 +138,8 @@ final class PositionTest extends TestCase
         self::assertCount(\count($expected->moves()), $chess->moves());
     }
 
-    public function testInCheckFollowsDirectKingMove(): void
+    #[Test]
+    public function inCheckFollowsDirectKingMove(): void
     {
         $chess = new Chess('4r2k/8/8/8/8/8/8/3K4 w - - 0 1');
         self::assertFalse($chess->inCheck());
@@ -139,7 +150,8 @@ final class PositionTest extends TestCase
         self::assertTrue($chess->inCheck());
     }
 
-    public function testUndoRefreshesKingSquareAfterDirectKingMove(): void
+    #[Test]
+    public function undoRefreshesKingSquareAfterDirectKingMove(): void
     {
         $chess = new Chess('4r2k/8/8/8/8/8/4R3/4K3 w - - 0 1');
         $chess->move('Ra2');
@@ -154,7 +166,8 @@ final class PositionTest extends TestCase
         self::assertCount(\count($expected->moves()), $chess->moves());
     }
 
-    public function testHashLeavesPieceOnOccupiedEpTarget(): void
+    #[Test]
+    public function hashLeavesPieceOnOccupiedEpTarget(): void
     {
         $chess = new Chess('4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1');
         $chess->put(new Piece(Piece::KNIGHT, Piece::WHITE), 'd6');
@@ -164,7 +177,8 @@ final class PositionTest extends TestCase
         self::assertSame(Fen::parse('4k3/8/3N4/3pP3/8/8/8/4K3 w - - 0 1')->hash(), $hash);
     }
 
-    public function testPutAcceptsKingAfterDirectKingRemoval(): void
+    #[Test]
+    public function putAcceptsKingAfterDirectKingRemoval(): void
     {
         $chess = new Chess();
         $chess->board[Board::SQUARES['e1']] = null;

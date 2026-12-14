@@ -34,5 +34,6 @@ return (new PhpCsFixer\Config())
             ->in(__DIR__ . '/benchmarks')
     )
     ->setRiskyAllowed(true)
+    ->setUnsupportedPhpVersionAllowed(true)
     ->setUsingCache(false)
 ;

@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace PChess\Chess\Test;
 
 use PChess\Chess\Chess;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class MiscTest extends TestCase
 {
-    public function testHistorySAN(): void
+    #[Test]
+    public function historySAN(): void
     {
         $chess = new Chess();
         $moves = ['e4','e6','d4','d5','Nc3','Nf6','Bg5','dxe4','Nxe4','Be7','Bxf6','gxf6','g3','f5','Nc3','Bf6'];
@@ -19,7 +21,8 @@ final class MiscTest extends TestCase
         }
     }
 
-    public function testCachedGeneratedMovesHasSAN(): void
+    #[Test]
+    public function cachedGeneratedMovesHasSAN(): void
     {
         $chess = new Chess();
         // double call to moves method needed to enable caching
@@ -30,7 +33,8 @@ final class MiscTest extends TestCase
         }
     }
 
-    public function testHashIsCurrentAfterLoad(): void
+    #[Test]
+    public function hashIsCurrentAfterLoad(): void
     {
         $chess = new Chess();
         self::assertSame(
@@ -55,7 +59,8 @@ final class MiscTest extends TestCase
         );
     }
 
-    public function testIncrementalHashMatchesRebuildAfterMoveAndUndo(): void
+    #[Test]
+    public function incrementalHashMatchesRebuildAfterMoveAndUndo(): void
     {
         // Regular moves + castling
         $chess = new Chess();
@@ -88,7 +93,8 @@ final class MiscTest extends TestCase
         self::assertSame($rebuilt, $epChess->hash(), 'hash drift after undo of en passant');
     }
 
-    public function testHashIgnoresEpSquareWhenCaptureLeavesKingInCheck(): void
+    #[Test]
+    public function hashIgnoresEpSquareWhenCaptureLeavesKingInCheck(): void
     {
         $chess = new Chess('8/8/8/8/R3p2k/8/3P4/4K3 w - - 0 1');
         $chess->move('d4'); // exd3 is illegal: e4 is pinned by Ra4
@@ -98,7 +104,8 @@ final class MiscTest extends TestCase
         self::assertSame((new Chess($chess->fen()))->hash(), $chess->hash(), 'incremental and rebuilt hash must match');
     }
 
-    public function testHashKeepsEpSquareWhenCaptureIsLegal(): void
+    #[Test]
+    public function hashKeepsEpSquareWhenCaptureIsLegal(): void
     {
         $chess = new Chess('8/8/8/8/4p2k/8/3P4/R3K3 w - - 0 1');
         $chess->move('d4');
@@ -108,7 +115,8 @@ final class MiscTest extends TestCase
         self::assertSame((new Chess($chess->fen()))->hash(), $chess->hash(), 'incremental and rebuilt hash must match');
     }
 
-    public function testThreefoldRepetitionIgnoresIllegalEpCapture(): void
+    #[Test]
+    public function threefoldRepetitionIgnoresIllegalEpCapture(): void
     {
         $chess = new Chess('8/8/8/8/R3p2k/8/3P4/4K3 w - - 0 1');
         foreach (['d4', 'Kh5', 'Ke2', 'Kh4', 'Ke1', 'Kh5', 'Ke2', 'Kh4', 'Ke1'] as $move) {
