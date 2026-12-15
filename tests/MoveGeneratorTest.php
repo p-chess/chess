@@ -11,12 +11,14 @@ use PChess\Chess\Move;
 use PChess\Chess\MoveGenerator;
 use PChess\Chess\Piece;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class MoveGeneratorTest extends TestCase
 {
+    #[Test]
     #[DataProvider('pseudoLegalProvider')]
-    public function testPseudoLegal(string $fen, ?string $square, int $expected): void
+    public function pseudoLegal(string $fen, ?string $square, int $expected): void
     {
         $position = Fen::parse($fen);
         $moves = (new MoveGenerator())->generate($position, null === $square ? null : Board::SQUARES[$square], false);
@@ -41,7 +43,8 @@ final class MoveGeneratorTest extends TestCase
         ];
     }
 
-    public function testLegalFiltersAndRestoresPosition(): void
+    #[Test]
+    public function legalFiltersAndRestoresPosition(): void
     {
         $fen = '4r2k/8/8/8/8/8/4R3/4K3 w - - 0 1';
         $position = Fen::parse($fen);
@@ -65,7 +68,8 @@ final class MoveGeneratorTest extends TestCase
         self::assertSame($moves, $generator->generate($position));
     }
 
-    public function testPseudoLegalCacheSeparatesIllegalEpSquare(): void
+    #[Test]
+    public function pseudoLegalCacheSeparatesIllegalEpSquare(): void
     {
         // exd3 is illegal (e4 pinned by Ra4), so both positions hash the same
         $withEp = '8/8/8/8/R2Pp2k/8/8/4K3 b - d3 0 1';
@@ -88,8 +92,9 @@ final class MoveGeneratorTest extends TestCase
     /**
      * @param list<string> $expected castling destinations, as algebraic squares
      */
+    #[Test]
     #[DataProvider('castlingRookProvider')]
-    public function testCastlingNeedsOurRookOnTheCornerSquare(string $fen, array $expected): void
+    public function castlingNeedsOurRookOnTheCornerSquare(string $fen, array $expected): void
     {
         $position = Fen::parse($fen);
 
@@ -129,7 +134,8 @@ final class MoveGeneratorTest extends TestCase
         ];
     }
 
-    public function testCastlingAfterRemovingTheRook(): void
+    #[Test]
+    public function castlingAfterRemovingTheRook(): void
     {
         $chess = new Chess('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1');
         $chess->remove('h1');

@@ -10,24 +10,28 @@ use PChess\Chess\Move;
 use PChess\Chess\Piece;
 use PChess\Chess\Validation;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class FenTest extends TestCase
 {
+    #[Test]
     #[DataProvider('provider')]
-    public function testValidate(string $fen, int $code): void
+    public function validate(string $fen, int $code): void
     {
         self::assertEquals($code, Validation::validateFen($fen));
     }
 
-    public function testGetErrorString(): void
+    #[Test]
+    public function getErrorString(): void
     {
         self::assertEquals('FEN string must contain six space-delimited fields.', Validation::getError(1));
         self::assertEquals('Invalid code.', Validation::getError(42));
     }
 
+    #[Test]
     #[DataProvider('provider')]
-    public function testParseAndSerializeRoundTrip(string $fen, int $code): void
+    public function parseAndSerializeRoundTrip(string $fen, int $code): void
     {
         if ($code > 0) {
             $this->expectException(\InvalidArgumentException::class);
@@ -35,7 +39,8 @@ final class FenTest extends TestCase
         self::assertSame($fen, Fen::serialize(Fen::parse($fen)));
     }
 
-    public function testParse(): void
+    #[Test]
+    public function parse(): void
     {
         $position = Fen::parse('rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w Kq c6 0 2');
         self::assertSame(Piece::WHITE, $position->turn);
@@ -48,14 +53,16 @@ final class FenTest extends TestCase
         self::assertNull($position->board[Board::SQUARES['c7']]);
     }
 
-    public function testParseDropsExtraKings(): void
+    #[Test]
+    public function parseDropsExtraKings(): void
     {
         $position = Fen::parse('k6k/8/8/8/8/8/8/K6K w - - 0 1');
         self::assertSame([Piece::WHITE => Board::SQUARES['a1'], Piece::BLACK => Board::SQUARES['a8']], $position->kings);
         self::assertSame('k7/8/8/8/8/8/8/K7 w - - 0 1', Fen::serialize($position));
     }
 
-    public function testParseReusesBoard(): void
+    #[Test]
+    public function parseReusesBoard(): void
     {
         $board = new Board();
         $board[Board::SQUARES['d4']] = new Piece(Piece::QUEEN, Piece::WHITE);
@@ -64,7 +71,8 @@ final class FenTest extends TestCase
         self::assertNull($board[Board::SQUARES['d4']]);
     }
 
-    public function testParseInvalid(): void
+    #[Test]
+    public function parseInvalid(): void
     {
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Invalid fen: 8/8/8/8/8/8/8/8 w 1. Error: FEN string must contain six space-delimited fields.');

@@ -7,11 +7,13 @@ namespace PChess\Chess\Test;
 use PChess\Chess\Board;
 use PChess\Chess\Chess;
 use PChess\Chess\Piece;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class AttackTest extends TestCase
 {
-    public function testAttackedPawn(): void
+    #[Test]
+    public function attackedPawn(): void
     {
         $chess = new Chess(Board::EMPTY);
         $chess->put(new Piece(Piece::PAWN, Piece::WHITE), 'e4');
@@ -28,7 +30,8 @@ final class AttackTest extends TestCase
         self::assertTrue($chess->board->isAttacked(Piece::WHITE, Board::SQUARES['f5']));
     }
 
-    public function testAttackedKnight(): void
+    #[Test]
+    public function attackedKnight(): void
     {
         $chess = new Chess(Board::EMPTY);
         $chess->put(new Piece(Piece::KNIGHT, Piece::WHITE), 'e4');
@@ -52,7 +55,8 @@ final class AttackTest extends TestCase
         self::assertFalse($chess->board->isAttacked(Piece::WHITE, Board::SQUARES['f8']));
     }
 
-    public function testAttackedBishop(): void
+    #[Test]
+    public function attackedBishop(): void
     {
         $chess = new Chess(Board::EMPTY);
         $chess->put(new Piece(Piece::BISHOP, Piece::WHITE), 'e4');
@@ -67,7 +71,8 @@ final class AttackTest extends TestCase
         self::assertFalse($chess->board->isAttacked(Piece::WHITE, Board::SQUARES['f4']));
     }
 
-    public function testAttackedRook(): void
+    #[Test]
+    public function attackedRook(): void
     {
         $chess = new Chess(Board::EMPTY);
         $chess->put(new Piece(Piece::ROOK, Piece::WHITE), 'e4');
@@ -84,7 +89,8 @@ final class AttackTest extends TestCase
         self::assertTrue($chess->board->isAttacked(Piece::WHITE, Board::SQUARES['f4']));
     }
 
-    public function testAttackedQueen(): void
+    #[Test]
+    public function attackedQueen(): void
     {
         $chess = new Chess(Board::EMPTY);
         $chess->put(new Piece(Piece::QUEEN, Piece::WHITE), 'e4');
@@ -99,7 +105,8 @@ final class AttackTest extends TestCase
         self::assertTrue($chess->board->isAttacked(Piece::WHITE, Board::SQUARES['f5']));
     }
 
-    public function testAttackedKing(): void
+    #[Test]
+    public function attackedKing(): void
     {
         $chess = new Chess(Board::EMPTY);
         $chess->put(new Piece(Piece::KING, Piece::WHITE), 'e4');
@@ -114,7 +121,8 @@ final class AttackTest extends TestCase
         self::assertTrue($chess->board->isAttacked(Piece::WHITE, Board::SQUARES['f5']));
     }
 
-    public function testInCheck(): void
+    #[Test]
+    public function inCheck(): void
     {
         $chess = new Chess(Board::EMPTY);
         $chess->put(new Piece(Piece::KING, Piece::WHITE), 'e7');
@@ -127,13 +135,15 @@ final class AttackTest extends TestCase
         self::assertFalse($chess->inCheck());
     }
 
-    public function testInCheckmate(): void
+    #[Test]
+    public function inCheckmate(): void
     {
         $chess = new Chess('r1bqk1nr/pppp1Qpp/2n5/2b1p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4');
         self::assertTrue($chess->inCheckmate());
     }
 
-    public function testInStalemate(): void
+    #[Test]
+    public function inStalemate(): void
     {
         // fen source: https://www.redhotpawn.com/forum/only-chess/interesting-stalemate-position.152109
         // start fen : 3b3k/p6p/1p5P/3q4/8/n7/PP6/K4Q2 w - - 0 1
@@ -141,7 +151,8 @@ final class AttackTest extends TestCase
         self::assertTrue($chess->inStalemate());
     }
 
-    public function testInsufficientMaterial(): void
+    #[Test]
+    public function insufficientMaterial(): void
     {
         // k vs k
         $chess = new Chess(Board::EMPTY);
@@ -194,7 +205,8 @@ final class AttackTest extends TestCase
         self::assertFalse((new Chess())->board->hasInsufficientMaterial());
     }
 
-    public function testInThreefoldRepetition(): void
+    #[Test]
+    public function inThreefoldRepetition(): void
     {
         $chess = new Chess();
 

@@ -6,11 +6,13 @@ namespace PChess\Chess\Test;
 
 use PChess\Chess\Board;
 use PChess\Chess\Piece;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class BoardTest extends TestCase
 {
-    public function testOnlyPlayableSquaresAreWritable(): void
+    #[Test]
+    public function onlyPlayableSquaresAreWritable(): void
     {
         $board = new Board();
         $piece = new Piece(Piece::PAWN, Piece::WHITE);
@@ -31,7 +33,8 @@ final class BoardTest extends TestCase
         self::assertSame(\count($squares), $board->version);
     }
 
-    public function testNullOffsetIsIgnored(): void
+    #[Test]
+    public function nullOffsetIsIgnored(): void
     {
         $board = new Board();
 
@@ -42,7 +45,8 @@ final class BoardTest extends TestCase
         self::assertSame([], \iterator_to_array($board));
     }
 
-    public function testVersionTracksWrites(): void
+    #[Test]
+    public function versionTracksWrites(): void
     {
         $board = new Board();
         self::assertSame(0, $board->version);
@@ -55,10 +59,12 @@ final class BoardTest extends TestCase
 
         // out of range: nothing written, nothing bumped
         $board[200] = new Piece(Piece::PAWN, Piece::WHITE);
-        self::assertSame(2, $board->version);
+        // phpstan does not see that offsetSet() could change version
+        self::assertSame(2, $board->version); // @phpstan-ignore staticMethod.alreadyNarrowedType
     }
 
-    public function testPlaceDoesNotBumpVersion(): void
+    #[Test]
+    public function placeDoesNotBumpVersion(): void
     {
         $board = new Board();
         $piece = new Piece(Piece::PAWN, Piece::WHITE);

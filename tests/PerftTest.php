@@ -4,18 +4,21 @@ declare(strict_types=1);
 
 namespace PChess\Chess\Test;
 
+use Ergebnis\PHPUnit\SlowTestDetector\Attribute\MaximumDuration;
 use PChess\Chess\Fen;
 use PChess\Chess\Move;
 use PChess\Chess\MoveGenerator;
 use PChess\Chess\Position;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 // source: https://www.chessprogramming.org/Perft_Results
 final class PerftTest extends TestCase
 {
+    #[Test]
     #[DataProvider('provider')]
-    public static function testPerft(string $fen, int $expectedDepth1, int $expectedDepth2): void
+    public static function perftNodes(string $fen, int $expectedDepth1, int $expectedDepth2): void
     {
         self::assertSame($expectedDepth1, self::perft($fen, 1)['nodes']);
         self::assertSame($expectedDepth2, self::perft($fen, 2)['nodes']);
@@ -42,8 +45,10 @@ final class PerftTest extends TestCase
     /**
      * @param array<string, int> $expected
      */
+    #[Test]
     #[DataProvider('fullProvider')]
-    public static function testPerftFull(string $fen, int $depth, array $expected): void
+    #[MaximumDuration(3000)]
+    public static function perftFull(string $fen, int $depth, array $expected): void
     {
         self::assertSame($expected, self::perft($fen, $depth, true));
     }

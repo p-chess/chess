@@ -10,12 +10,14 @@ use PChess\Chess\Move;
 use PChess\Chess\MoveGenerator;
 use PChess\Chess\SanEncoder;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class SanEncoderTest extends TestCase
 {
+    #[Test]
     #[DataProvider('disambiguatorProvider')]
-    public function testDisambiguator(string $fen, string $from, string $to, string $expected): void
+    public function disambiguator(string $fen, string $from, string $to, string $expected): void
     {
         $moves = (new Chess($fen))->moves();
         self::assertSame($expected, SanEncoder::disambiguator(self::find($moves, $from, $to), $moves));
@@ -34,7 +36,8 @@ final class SanEncoderTest extends TestCase
         ];
     }
 
-    public function testEncodeTakesBackCheckProbe(): void
+    #[Test]
+    public function encodeTakesBackCheckProbe(): void
     {
         // white rook to f8 gives check: Rf8+
         $fen = '3R4/2K5/8/5k2/8/8/8/8 w - - 0 1';
@@ -48,7 +51,8 @@ final class SanEncoderTest extends TestCase
         self::assertSame(Fen::parse($fen)->hash(), $position->hash());
     }
 
-    public function testCheckmateSuffix(): void
+    #[Test]
+    public function checkmateSuffix(): void
     {
         // back-rank mate: Rd8#
         $position = Fen::parse('6k1/5ppp/8/8/8/8/8/3R2K1 w - - 0 1');
