@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace PChess\Chess\Test;
 
+use PChess\Chess\Board;
 use PChess\Chess\Chess;
+use PChess\Chess\Entry;
+use PChess\Chess\History;
+use PChess\Chess\Piece;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -124,5 +129,50 @@ final class MiscTest extends TestCase
         }
 
         self::assertTrue($chess->inThreefoldRepetition());
+    }
+
+    #[Test]
+    #[DataProvider('repeatedStartingPositionProvider')]
+    public function threefoldRepetitionCountsStartingPosition(string $fen, string $moves): void
+    {
+        $chess = new Chess($fen);
+        foreach (\explode(' ', $moves) as $move) {
+            self::assertFalse($chess->inThreefoldRepetition(), 'before '.$move);
+            self::assertNotNull($chess->move($move), $move);
+        }
+
+        self::assertTrue($chess->inThreefoldRepetition());
+        self::assertTrue($chess->inDraw());
+
+        $chess->undo();
+        self::assertFalse($chess->inThreefoldRepetition());
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function repeatedStartingPositionProvider(): array
+    {
+        return [
+            'default position' => [Board::DEFAULT_POSITION, 'Nf3 Nf6 Ng1 Ng8 Nf3 Nf6 Ng1 Ng8'],
+            'custom position' => ['4k3/8/8/8/8/8/8/R3K3 w - - 0 1', 'Kf1 Kd7 Ke1 Ke8 Kf1 Kd7 Ke1 Ke8'],
+        ];
+    }
+
+    #[Test]
+    public function threefoldRepetitionCountsLegacyEntryOnce(): void
+    {
+        $chess = new Chess();
+        $entries = [];
+        foreach (['Nf3', 'Nf6', 'Ng1', 'Ng8', 'Nf3'] as $san) {
+            $move = $chess->move($san);
+            self::assertNotNull($move, $san);
+            $kings = [Piece::WHITE => Board::SQUARES['e1'], Piece::BLACK => Board::SQUARES['e8']];
+            // the 1.2 signature puts the hash after the move in both $previousHash and $hash
+            $entries[] = new Entry($move, $chess->hash(), $kings, [Piece::WHITE => 0, Piece::BLACK => 0], null, 0, 1);
+        }
+
+        // the position after Nf3 occurred twice
+        self::assertFalse((new Chess($chess->fen(), new History($entries)))->inThreefoldRepetition());
     }
 }

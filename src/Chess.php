@@ -224,8 +224,16 @@ class Chess
 
     public function inThreefoldRepetition(): bool
     {
+        $entries = $this->history->getEntries();
+        $first = \reset($entries);
         $hash = [];
-        foreach ($this->history->getEntries() as $entry) {
+        // entries are counted by the position after the move, so the starting position comes from the first one
+        // (entries built with the 1.2 signature don't know it: both hashes are the position after the move)
+        if ($first !== false && $first->previousHash !== null && $first->previousHash !== $first->hash) {
+            $hash[$first->previousHash] = 1;
+        }
+
+        foreach ($entries as $entry) {
             if ($entry->hash === null) {
                 continue;
             }
