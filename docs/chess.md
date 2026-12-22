@@ -70,6 +70,8 @@ Checks if material is insufficient to continue the game (e.g. only kings are lef
 ### `inThreefoldRepetition(): bool`
 
 Checks if the same position occurred at least three times in the game, including the starting position.
+The starting position is read from `$previousHash` of the first [history](history.md) entry.
+It is not counted if that entry was built with the deprecated 1.2 constructor, which does not keep it.
 
 ### `halfMovesExceeded(): bool`
 
