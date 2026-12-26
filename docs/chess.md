@@ -69,7 +69,8 @@ Checks if material is insufficient to continue the game (e.g. only kings are lef
 
 ### `inThreefoldRepetition(): bool`
 
-Checks if the same moves were repeated in the last three turns.
+Checks if the same position occurred at least three times in the game, including the starting position.
+The starting position is not counted for [history](history.md) entries built with the deprecated 1.2 constructor.
 
 ### `halfMovesExceeded(): bool`
 
