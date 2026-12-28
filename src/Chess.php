@@ -6,16 +6,24 @@ namespace PChess\Chess;
 
 /**
  * @property-read string $turn
+ *
+ * @final
  */
 class Chess
 {
     /** @var Board&\ArrayAccess<int, ?Piece> */
     public Board $board;
+
+    /** @deprecated since 1.4, private in 2.0: use position() */
     protected Position $position;
 
+    /** @deprecated since 1.4, private in 2.0: use getHistory() */
     protected History $history;
 
+    /** @deprecated since 1.4, private in 2.0 */
     protected SanEncoder $sanEncoder;
+
+    /** @deprecated since 1.4, private in 2.0 */
     protected MoveGenerator $moveGenerator;
 
     public function __construct(
@@ -27,7 +35,8 @@ class Chess
         if (null !== $zobristHasher) {
             $this->position->useHasher($zobristHasher);
         }
-        $this->board = $this->position->board;
+        // by reference: replacing the board on either side must reach the other
+        $this->board = &$this->position->board;
         $this->history = $history ?? new History();
         $this->moveGenerator = new MoveGenerator();
         $this->sanEncoder = new SanEncoder($this->moveGenerator);
@@ -50,6 +59,15 @@ class Chess
     public function fen(): string
     {
         return Fen::serialize($this->position);
+    }
+
+    /**
+     * The live position: board, side to move, castling, en passant and counters.
+     * Changing it changes the game.
+     */
+    public function position(): Position
+    {
+        return $this->position;
     }
 
     /**
@@ -130,6 +148,8 @@ class Chess
     }
 
     /**
+     * @deprecated since 1.4, private in 2.0: use MoveGenerator::generate() with position()
+     *
      * @return array<int, Move>
      */
     protected function generateMoves(?int $square = null, bool $legal = true): array
@@ -273,6 +293,7 @@ class Chess
         return $this->inDraw() || $this->inCheckmate();
     }
 
+    /** @deprecated since 1.4, private in 2.0 */
     protected function moveToSAN(Move $move): void
     {
         $move->san = $this->sanEncoder->encode($move, $this->position);

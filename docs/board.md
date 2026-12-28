@@ -2,6 +2,8 @@
 
 The `\Pchess\Chess\Board` class is an array-like class, in which every element is a square of [`\Pchess\Chess\Chess`](chess.md).
 
+Since 1.4 the class is marked `@final`. It will become `final` in 2.0.
+
 The typical use of this class is calling `$board[$square]`, or cycling it:
 
 ```php

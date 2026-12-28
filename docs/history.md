@@ -15,6 +15,8 @@ The `Entry` object is composed by the following properties:
 `$before` is a [Position](position.md) snapshot.
 Note that `$before->board` is the live board, not a copy: undoing a move restores it from the `Move` itself.
 
+`Entry` is marked `@final` since 1.4. It will become `final` in 2.0.
+
 Only moves played with `Chess::move()` are recorded. Moves played internally to check legality are not.
 
 ## Deprecated 1.2 API

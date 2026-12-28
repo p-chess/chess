@@ -39,6 +39,49 @@ final class MiscTest extends TestCase
     }
 
     #[Test]
+    public function positionIsLive(): void
+    {
+        $chess = new Chess('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+        $position = $chess->position();
+        self::assertSame($chess->board, $position->board);
+        self::assertSame('w', $position->turn);
+
+        $chess->move('e4');
+        self::assertSame($position, $chess->position());
+        self::assertSame('b', $position->turn);
+        self::assertSame(Board::SQUARES['e3'], $position->epSquare);
+        self::assertSame($chess->hash(), $position->hash());
+    }
+
+    #[Test]
+    public function boardReplacedOnPositionReachesChess(): void
+    {
+        $chess = new Chess();
+        $position = $chess->position();
+        $board = clone $position->board;
+        unset($board[Board::SQUARES['d2']]);
+        $position->board = $board;
+        $position->invalidateHash();
+
+        self::assertSame($board, $chess->board);
+        self::assertNull($chess->get('d2'));
+        self::assertTrue($chess->remove('e7'));
+        self::assertSame('rnbqkbnr/pppp1ppp/8/8/8/8/PPP1PPPP/RNBQKBNR w KQkq - 0 1', $chess->fen());
+    }
+
+    #[Test]
+    public function boardReplacedOnChessReachesPosition(): void
+    {
+        $chess = new Chess();
+        $board = clone $chess->board;
+        unset($board[Board::SQUARES['d2']]);
+        $chess->board = $board;
+
+        self::assertSame($board, $chess->position()->board);
+        self::assertSame('rnbqkbnr/pppppppp/8/8/8/8/PPP1PPPP/RNBQKBNR w KQkq - 0 1', $chess->fen());
+    }
+
+    #[Test]
     public function hashIsCurrentAfterLoad(): void
     {
         $chess = new Chess();
