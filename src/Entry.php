@@ -15,6 +15,8 @@ namespace PChess\Chess;
  * @property ?int                $epSquare         use $before->epSquare instead
  * @property int                 $halfMoves        use $before->halfMoves instead
  * @property int                 $moveNumber       use $before->moveNumber instead
+ *
+ * @final
  */
 class Entry implements \Stringable
 {

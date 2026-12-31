@@ -7,6 +7,8 @@ namespace PChess\Chess;
 /**
  * @implements \ArrayAccess<int, ?Piece>
  * @implements \Iterator<?int, ?Piece>
+ *
+ * @final
  */
 class Board implements \ArrayAccess, \Iterator, \JsonSerializable
 {

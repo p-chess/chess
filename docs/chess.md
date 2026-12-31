@@ -3,6 +3,11 @@
 The `\Pchess\Chess\Chess` class is the main class of Chess library.
 It represents a chess game.
 
+> [!NOTE]
+> Since 1.4 the class is marked `@final`. It will become `final` in 2.0, and its protected members will become private.
+> Use composition instead of extending it: `position()` exposes the state a subclass used to read from `$position`,
+> and [`MoveGenerator::generate()`](move_generator.md) covers `generateMoves()`.
+
 ## Main method
 
 ### `__construct(?string $fen, ?History $history)`
@@ -89,6 +94,11 @@ Checks if the game is over.
 ### `fen(): string`
 
 Gets the current position in [FEN](https://en.wikipedia.org/wiki/Forsyth%E2%80%93Edwards_Notation) notation.
+
+### `position(): Position`
+
+Gets the live [`\Pchess\Chess\Position`](position.md): board, side to move, castling rights, en passant square and counters.
+It is the same object the game uses, so changing it changes the game.
 
 ### `hash(): string`
 
